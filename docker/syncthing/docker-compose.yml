@@ -1,0 +1,31 @@
+---
+networks:
+  external-home-vlan:
+    name: ${home_net_name}
+    driver: macvlan
+    driver_opts:
+      parent: vlan${home_net_vlan}
+    ipam:
+      config:
+        - subnet: ${home_net_subnet}
+          gateway: ${home_net_gateway}
+
+services:
+  # Port 8384: Web GUI
+  # Port 22000: Sync Protocol
+  syncthing:
+    image: ghcr.io/syncthing/syncthing:2.0.16
+    container_name: syncthing
+    restart: unless-stopped
+    privileged: false
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ${local_apps_location}/syncthing:/var/syncthing
+    networks:
+      external-home-vlan:
+        ipv4_address: ${syncthing_ip}
+    healthcheck:
+      test: curl -fkLsS -m 2 127.0.0.1:8384/rest/noauth/health | grep -o --color=never OK || exit 1
+      interval: 1m
+      timeout: 10s
+      retries: 3
