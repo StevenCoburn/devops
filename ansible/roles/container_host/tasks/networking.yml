@@ -99,6 +99,33 @@
   notify: "Unmonitored reboot"
   when: ansible_facts['system_vendor'] | lower == 'qemu'
 
+- name: "Configure single NIC on Lenovo M920x"
+  when: ansible_facts['product_version'] == 'ThinkCentre M920x'
+  block:
+    - name: "Create Storage VLAN {{ storage_vlan }}"
+      community.general.nmcli:
+        conn_name: "{{ ansible_facts['default_ipv4']['interface'] }}.{{ storage_vlan }}"
+        never_default4: true
+        method6: "disabled"
+        state: "present"
+        type: "vlan"
+        vlandev: "{{ ansible_facts['default_ipv4']['interface'] }}"
+        vlanid: "{{ storage_vlan }}"
+      notify: "Reboot Server"
+
+    - name: "Add 'containers' alternative name to physical interface"
+      ansible.builtin.copy:
+        content: |
+          [Match]
+          MACAddress={{ ansible_facts['default_ipv4']['macaddress'] }}
+
+          [Link]
+          AlternativeNamesPolicy=
+          AlternativeName=containers
+        dest: "/etc/systemd/network/50-containers.link"
+        mode: "0644"
+      notify: "Reboot Server"
+
 # Fedora CoreOS uses NetworkManager, will add other OSs as needed
 - name: "Configure virtualized networking with NetworkManager"
   when:
@@ -141,6 +168,7 @@
     - ansible_facts['os_family'] | lower == 'redhat'
     - ansible_facts['pkg_mgr'] | lower == 'atomic_container'
     - ansible_facts['system_vendor'] | lower != 'qemu'
+    - ansible_facts['product_version'] != 'ThinkCentre M920x'
   block:
     - name: "Configure network names, IPv4 and IPv6 methods, and default routes"
       community.general.nmcli:
