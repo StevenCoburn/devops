@@ -1,0 +1,57 @@
+---
+secrets:
+  traefik_basicauth_users:
+    environment: TRAEFIK_USERS
+  traefik_cf_token:
+    environment: CF_TOKEN
+
+networks:
+  external-traefik:
+    external: false
+    name: external-traefik
+  internal-traefik:
+    external: false
+    internal: true
+    name: internal-traefik
+
+services:
+  reverseproxy:
+    image: traefik:3.8
+    container_name: traefik
+    restart: always
+    privileged: false
+    security_opt: [no-new-privileges:true]
+    environment:
+      CF_DNS_API_TOKEN_FILE: /run/secrets/traefik_cf_token
+      DOMAIN: ${DOMAIN}
+    secrets:
+      - traefik_basicauth_users
+      - traefik_cf_token
+    networks: [external-traefik, internal-traefik]
+    dns_search: ${LAN_BASE_DOMAIN:-local}
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${local_apps_location}/traefik/logs:/traefik-logs
+      - ${local_apps_location}/traefik/traefik-certs.json:/traefik-certs.json
+      - ${local_apps_location}/traefik/traefik-static-config.yml:/traefik.yml:ro
+      - ${local_apps_location}/traefik/traefik-dynamic-config.yml:/traefik-dynamic-config.yml:ro
+    healthcheck:
+        test: ["CMD", "traefik", "healthcheck"]
+        interval: 10s
+        timeout: 5s
+        retries: 3
+        start_period: 5s
+
+    labels:
+      ### Minimum required labels
+      traefik.enable: true
+      traefik.http.services.traefik.loadbalancer.server.port: 80
+      ### Optional labels
+      traefik.http.routers.traefik.middlewares: secure-headers@file,rateLimit@file,auth@file
+      ### This only needs set if the service name (above) doesn't match the desired DNS name
+      # traefik.http.routers.traefik.rule: Host(`reverseproxy.${DOMAIN}`)
+      # This is only needed for special services like the API
+      traefik.http.routers.traefik.service: api@internal
