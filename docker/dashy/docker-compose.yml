@@ -1,9 +1,11 @@
 ---
 networks:
-  external-bridge:
-    name: external-bridge
+  internal-traefik:
+    external: true
+    name: internal-traefik
 
 services:
+  # Port: 8080
   dashy:
     image: ghcr.io/lissy93/dashy:latest
     container_name: dashy
@@ -16,9 +18,11 @@ services:
       - ${local_apps_location}/dashy/conf.yml:/app/user-data/conf.yml
       - ${local_apps_location}/dashy/icons:/app/user-data/item-icons
       - ${local_apps_location}/dashy/JetBrainsMono-Regular.ttf:/app/user-data/fonts/JetBrainsMono-Regular.ttf
-    networks: [external-bridge]
-    ports:
-      - 8081:8080
+    networks: [internal-traefik]
+    labels:
+      traefik.enable: true
+      traefik.http.routers.dashy.rule: Host(`${DOMAIN}`)
+      traefik.http.services.dashy.loadbalancer.server.port: 8080
     healthcheck:
       test: ['CMD', 'node', '/app/services/healthcheck']
       start_period: 10s

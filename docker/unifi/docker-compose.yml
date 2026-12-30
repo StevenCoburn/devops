@@ -1,7 +1,8 @@
 ---
 networks:
-  external-bridge:
-    name: external-bridge
+  external-traefik:
+    external: true
+    name: external-traefik
   internal-unifi:
     name: internal-unifi
     internal: true
@@ -19,7 +20,7 @@ services:
     security_opt: [no-new-privileges:true]
     volumes:
       - ${local_apps_location}/unifi/app:/config
-    networks: [external-bridge, internal-unifi]
+    networks: [external-traefik, internal-unifi]
     ports:
       - 3478:3478/udp # STUN
       - 8080:8080 # device-to-controller communication
@@ -32,6 +33,13 @@ services:
     depends_on:
       unifi-db:
         condition: service_healthy
+    labels:
+      traefik.enable: true
+      traefik.docker.network: external-traefik
+      traefik.http.routers.unifi.rule: "Host(`unifi.${DOMAIN}`) || Host(`unifi`)"
+      traefik.http.services.unifi.loadbalancer.server.port: 8443
+      traefik.http.services.unifi.loadbalancer.server.scheme: https
+      traefik.http.services.unifi.loadbalancer.serversTransport: unifi-transport@file 
 
   # Locked to 4.4.18 to support raspberry pi 4
   unifi-db:

@@ -3,14 +3,21 @@ volumes:
   librespeed:
     name: librespeed
 
+networks:
+  internal-traefik:
+    external: true
+    name: internal-traefik
+
 services:
+  # Port: 80
   speedtest:
     image: ghcr.io/linuxserver/librespeed:latest
     container_name: librespeed
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
-    network_mode: bridge
-    ports:
-      - 8082:80
+    networks: [internal-traefik]
     volumes:
       - librespeed:/config
+    labels:
+      traefik.enable: true
+      traefik.http.services.librespeed.loadbalancer.server.port: 80

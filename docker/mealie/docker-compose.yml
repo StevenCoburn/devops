@@ -1,21 +1,21 @@
 ---
 networks:
-  external-bridge:
-    name: external-bridge
+  external-traefik:
+    external: true
+    name: external-traefik
   internal-mealie:
     name: internal-mealie
     internal: true
 
 services:
+  # Port: 9000
   mealie:
     image: ghcr.io/mealie-recipes/mealie:v3.13.1
     container_name: mealie
     restart: always
     privileged: false
     security_opt: [no-new-privileges:true]
-    networks: [external-bridge, internal-mealie]
-    ports:
-      - 9001:9000
+    networks: [external-traefik, internal-mealie]
     volumes:
       - ${local_apps_location}/mealie/app:/app/data/
     environment:
@@ -33,6 +33,11 @@ services:
     depends_on:
       mealie-db:
         condition: service_healthy
+    labels:
+      traefik.enable: true
+      traefik.docker.network: external-traefik
+      traefik.http.routers.mealie.rule: Host(`recipes.${DOMAIN}`)
+      traefik.http.services.mealie.loadbalancer.server.port: 9000
 
   mealie-db:
     container_name: mealie-db

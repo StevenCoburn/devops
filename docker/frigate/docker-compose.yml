@@ -18,8 +18,15 @@ networks:
       config:
         - subnet: ${iot_net_subnet}
           gateway: ${iot_net_gateway}
+  internal-homeassistant:
+    external: true
+    name: internal-homeassistant
+  internal-traefik:
+    external: true
+    name: internal-traefik
 
 services:
+  # Port: 8971
   frigate:
     image: ghcr.io/blakeblackshear/frigate:0.17.1
     container_name: frigate
@@ -40,8 +47,14 @@ services:
     networks:
       internal-iot-vlan:
         ipv4_address: ${frigate_ip}
+      internal-homeassistant:
+      internal-traefik:
     environment:
       TZ: ${TZ}
       FRIGATE_RTSP_PASSWORD: ${frigate_rtsp_password}
       FRIGATE_MQTT_USER: frigate
       FRIGATE_MQTT_PASSWORD: ${frigate_mqtt_password}
+    labels:
+      traefik.enable: true
+      traefik.docker.network: internal-traefik
+      traefik.http.services.frigate.loadbalancer.server.port: 8971

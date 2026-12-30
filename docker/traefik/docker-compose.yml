@@ -32,6 +32,7 @@ services:
     ports:
       - 80:80
       - 443:443
+      - 8025:8025
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ${local_apps_location}/traefik/logs:/traefik-logs
@@ -50,8 +51,7 @@ services:
       traefik.enable: true
       traefik.http.services.traefik.loadbalancer.server.port: 80
       ### Optional labels
+      traefik.docker.network: internal-traefik # set this if there are more than one networks attached to the container
+      traefik.http.routers.traefik.rule: Host(`reverseproxy.${DOMAIN}`) # set this if the service name (above) doesn't match the desired DNS name
+      traefik.http.routers.traefik.service: api@internal # only needed for special services like the API
       traefik.http.routers.traefik.middlewares: secure-headers@file,rateLimit@file,auth@file
-      ### This only needs set if the service name (above) doesn't match the desired DNS name
-      # traefik.http.routers.traefik.rule: Host(`reverseproxy.${DOMAIN}`)
-      # This is only needed for special services like the API
-      traefik.http.routers.traefik.service: api@internal
