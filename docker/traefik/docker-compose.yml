@@ -1,3 +1,6 @@
+# For public setups, a volume can be pre-populated with configs with something like:
+# docker create -v traefik:/data --name helper busybox true && docker cp . helper:/data && docker rm helper
+
 ---
 secrets:
   traefik_basicauth_users:
@@ -28,6 +31,10 @@ services:
       - traefik_basicauth_users
       - traefik_cf_token
     networks: [external-traefik, internal-traefik]
+    # Public DNS can be configured for public proxy setups
+    # dns:
+    #   - 1.1.1.1
+    #   - 1.0.0.1
     dns_search: ${LAN_BASE_DOMAIN:-local}
     ports:
       - 80:80
